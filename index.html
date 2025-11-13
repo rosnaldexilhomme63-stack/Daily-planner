@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ht">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Plan Jounen — Daily Planner (Kreyòl)</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#2563eb; --muted:#94a3b8; --ok:#16a34a;
+    --danger:#ef4444; color-scheme: dark;
+  }
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,#071126 0%, #071920 100%); color:#e6eef8; margin:0; padding:18px;}
+  header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+  h1{font-size:18px;margin:0}
+  .container{max-width:980px;margin:0 auto}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 4px 18px rgba(2,6,23,0.6)}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input, select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.05);background:transparent;color:inherit}
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:12px}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:white;text-decoration:none;border:none;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+  .task{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);margin-bottom:8px}
+  .task .meta{flex:1}
+  .time{font-weight:700;color:var(--muted);min-width:72px}
+  .small{font-size:13px;color:var(--muted)}
+  .priority-low{color:#93c5fd} .priority-med{color:#facc15} .priority-high{color:#fb7185}
+  .completed{opacity:0.5;text-decoration:line-through}
+  .row{display:flex;gap:8px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  footer{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .timer{font-size:22px;font-weight:700}
+  .top-goals{display:flex;flex-direction:column;gap:8px}
+  @media(max-width:880px){ .grid{grid-template-columns:1fr} .container{padding:8px} }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Plan Jounen — Fè tan ou gen valè 🌞</h1>
+  </header>
+
+  <section class="card">
+    <label>Objèktif jounen an (sa w dwe reyalize jodi a)</label>
+    <textarea id="dailyGoals" rows="3" placeholder="Ekri 2-3 objektif prensipal..."></textarea>
+    <div style="margin-top:8px" class="controls">
+      <button class="btn" id="saveGoals">Sove Objektif</button>
+      <button class="btn ghost" id="clearGoals">Efase</button>
+      <div style="margin-left:auto" class="small">Sove otomatikman sou aparèy ou.</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <label>Ajoute yon tach / aktivite</label>
+        <input id="taskTitle" placeholder="Ki sa ou pral fè (eg. Reponn imèl)"/>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <input id="taskTime" type="time"/>
+          <input id="taskDuration" type="number" min="1" placeholder="Dire (minit)"/>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <select id="taskPriority">
+            <option value="medium">Priyorite: Mwayen</option>
+            <option value="high">Priyorite: Wòch</option>
+            <option value="low">Priyorite: Ba</option>
+          </select>
+          <input id="taskTag" placeholder="Objektif (eg. 'Vann', 'Aprann')" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="addTask">Ajoute Tach</button>
+          <button class="btn ghost" id="clearForm">Reyajiste</button>
+          <div style="margin-left:auto" class="small">Peze sou tach la pou modifye oswa make konplete.</div>
+        </div>
+      </section>
+
+      <section class="card" id="tasksCard">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <strong>Plan jounen an</strong>
+          <div class="controls">
+            <button class="btn ghost" id="exportJSON">Eksporte</button>
+            <button class="btn ghost" id="importJSONBtn">Enpòte</button>
+            <button class="btn" id="summaryBtn">Rezime Jounen</button>
+            <button class="btn ghost" id="clearAll">Efase Tout</button>
+          </div>
+        </div>
+        <div id="tasksList" style="margin-top:10px"></div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="card">
+        <strong>Pomodoro Timer</strong>
+        <div style="margin-top:10px">
+          <div class="timer" id="timerDisplay">25:00</div>
+          <div style="margin-top:8px" class="controls">
+            <button class="btn" id="startTimer">Kòmanse</button>
+            <button class="btn ghost" id="pauseTimer">Poz</button>
+            <button class="btn ghost" id="resetTimer">Reset</button>
+          </div>
+          <div class="small" style="margin-top:8px">Sesyon: <span id="timerState">Ready</span></div>
+        </div>
+      </section>
+
+      <section class="card top-goals">
+        <strong>Objèktif Jounen</strong>
+        <div id="goalsPreview" class="small" style="white-space:pre-wrap;min-height:60px;color:#dbeafe"></div>
+      </section>
+
+      <section class="card">
+        <strong>Itil</strong>
+        <div style="margin-top:8px" class="small">
+          <ul>
+            <li>Lokal sove: done rete sou aparèy ou.</li>
+            <li>Eksporte/Enpòte: pou backup oswa pataje.</li>
+            <li>Ajoute 2-3 objektif prensipal, epi plizyè tach ki sipòte objektif sa yo.</li>
+          </ul>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="small card">Plan Jounen — Sove sou aparèy. Kreye pa ou menm ak ChatGPT.</footer>
+</div>
+
+<!-- Hidden file input for import -->
+<input type="file" id="importFile" accept="application/json" style="display:none">
+
+<script>
+/* Simple Daily Planner JS */
+const dailyGoalsEl = document.getElementById('dailyGoals');
+const saveGoalsBtn = document.getElementById('saveGoals');
+const clearGoalsBtn = document.getElementById('clearGoals');
+const goalsPreview = document.getElementById('goalsPreview');
+
+const taskTitle = document.getElementById('taskTitle');
+const taskTime = document.getElementById('taskTime');
+const taskDuration = document.getElementById('taskDuration');
+const taskPriority = document.getElementById('taskPriority');
+const taskTag = document.getElementById('taskTag');
+const addTaskBtn = document.getElementById('addTask');
+const clearFormBtn = document.getElementById('clearForm');
+const tasksList = document.getElementById('tasksList');
+
+const exportJSONBtn = document.getElementById('exportJSON');
+const importJSONBtn = document.getElementById('importJSONBtn');
+const importFile = document.getElementById('importFile');
+const clearAllBtn = document.getElementById('clearAll');
+const summaryBtn = document.getElementById('summaryBtn');
+
+let tasks = []; // {id,title,time,duration,priority,tag,completed}
+const LS_KEY = 'dailyPlanner_v1';
+const LS_GOALS = 'dailyPlanner_goals_v1';
+
+/* Load saved */
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    tasks = raw ? JSON.parse(raw) : [];
+  }catch(e){ tasks = []; }
+  dailyGoalsEl.value = localStorage.getItem(LS_GOALS) || '';
+  renderTasks();
+  renderGoalsPreview();
+}
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(tasks)); }
+
+function renderGoalsPreview(){
+  goalsPreview.textContent = dailyGoalsEl.value || 'Pa gen objektif jodi a.';
+}
+
+/* Task helpers */
+function addTask(){
+  const title = taskTitle.value.trim();
+  if(!title){ alert('Mete yon tit pou tach la.'); return; }
+  const id = Date.now() + Math.random().toString(36).slice(2,7);
+  tasks.push({
+    id, title, time: taskTime.value || '', duration: parseInt(taskDuration.value)||0,
+    priority: taskPriority.value, tag: taskTag.value.trim(), completed:false
+  });
+  sortTasks(); saveState(); renderTasks(); clearForm();
+}
+function clearForm(){ taskTitle.value=''; taskTime.value=''; taskDuration.value=''; taskPriority.value='medium'; taskTag.value=''; }
+function sortTasks(){ tasks.sort((a,b)=>{
+  if(a.time && b.time) return a.time.localeCompare(b.time);
+  if(a.time) return -1;
+  if(b.time) return 1;
+  return a.priority === b.priority ? 0 : (a.priority==='high'? -1 : (b.priority==='high'? 1 : 0));
+}); }
+function renderTasks(){
+  sortTasks();
+  tasksList.innerHTML = '';
+  if(tasks.length===0){ tasksList.innerHTML = '<div class="small">Pa gen okenn tach pou jodi a.</div>'; return; }
+  tasks.forEach(t=>{
+    const wrap = document.createElement('div'); wrap.className='task';
+    const time = document.createElement('div'); time.className='time'; time.textContent = t.time || '--:--';
+    const meta = document.createElement('div'); meta.className='meta';
+    const tit = document.createElement('div'); tit.textContent = t.title; tit.style.fontWeight='600';
+    if(t.completed) tit.classList.add('completed');
+    const sub = document.createElement('div'); sub.className='small';
+    sub.innerHTML = `${t.duration? t.duration+'min • ' : ''}<span class="priority-${t.priority==='high'?'high':t.priority==='low'?'low':'med'}">${t.priority}</span> ${t.tag? ' • '+t.tag : ''}`;
+    meta.appendChild(tit); meta.appendChild(sub);
+    const actions = document.createElement('div'); actions.className='row';
+    const doneBtn = document.createElement('button'); doneBtn.className='btn ghost'; doneBtn.textContent = t.completed ? 'Unmark' : 'Fini';
+    doneBtn.onclick = ()=>{ t.completed = !t.completed; saveState(); renderTasks(); };
+    const editBtn = document.createElement('button'); editBtn.className='btn ghost'; editBtn.textContent='Modifye';
+    editBtn.onclick = ()=>{ openEdit(t.id); };
+    const delBtn = document.createElement('button'); delBtn.className='btn ghost'; delBtn.textContent='Efase';
+    delBtn.onclick = ()=>{ if(confirm('Ou vle efase tach sa?')){ tasks = tasks.filter(x=>x.id!==t.id); saveState(); renderTasks(); } };
+    actions.appendChild(doneBtn); actions.appendChild(editBtn); actions.appendChild(delBtn);
+    wrap.appendChild(time); wrap.appendChild(meta); wrap.appendChild(actions);
+    tasksList.appendChild(wrap);
+  });
+}
+function openEdit(id){
+  const t = tasks.find(x=>x.id===id); if(!t) return;
+  taskTitle.value = t.title; taskTime.value = t.time; taskDuration.value = t.duration || ''; taskPriority.value = t.priority; taskTag.value = t.tag || '';
+  // Delete old and user will press "Ajoute" to re-add (simple flow)
+  tasks = tasks.filter(x=>x.id!==id);
+  saveState(); renderTasks();
+}
+
+/* Goals */
+saveGoalsBtn.onclick = ()=>{
+  localStorage.setItem(LS_GOALS, dailyGoalsEl.value);
+  renderGoalsPreview();
+  alert('Objektif sove.');
+};
+clearGoalsBtn.onclick = ()=>{
+  if(confirm('Efase objektif jounen an?')){ dailyGoalsEl.value=''; localStorage.removeItem(LS_GOALS); renderGoalsPreview(); }
+};
+
+/* Buttons */
+addTaskBtn.onclick = addTask;
+clearFormBtn.onclick = clearForm;
+clearAllBtn.onclick = ()=>{
+  if(confirm('Efase tout tach ak objektif pou jounen an?')){ tasks=[]; localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_GOALS); dailyGoalsEl.value=''; renderGoalsPreview(); renderTasks(); }
+};
+
+/* Export / Import */
+exportJSONBtn.onclick = ()=>{
+  const data = { goals: dailyGoalsEl.value, tasks, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `daily_planner_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  URL.revokeObjectURL(url);
+};
+importJSONBtn.onclick = ()=> importFile.click();
+importFile.onchange = (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(parsed.tasks && Array.isArray(parsed.tasks)){
+        if(confirm('Ranplase plan jodi a ak sa ki nan fichye a?')){ tasks = parsed.tasks; localStorage.setItem(LS_KEY, JSON.stringify(tasks)); if(parsed.goals) { localStorage.setItem(LS_GOALS, parsed.goals); dailyGoalsEl.value = parsed.goals; renderGoalsPreview(); } renderTasks(); alert('Enpòte fini.'); }
+      } else { alert('Fichye pa gen fòma espere a.'); }
+    }catch(err){ alert('Pa ka li fichye a: ' + err); }
+  };
+  reader.readAsText(f);
+};
+
+/* Summary */
+summaryBtn.onclick = ()=>{
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.completed).length;
+  const upcoming = tasks.filter(t=>!t.completed).slice(0,5);
+  let msg = `Rezime Jounen — ${new Date().toLocaleDateString()}\n\nObjektif:\n${dailyGoalsEl.value || 'Pa gen'}\n\nTach total: ${total}\nFini: ${done}\nRete: ${total-done}\n\nTach kap vini:\n${upcoming.map(t=> (t.time||'--:--') + ' — ' + t.title).join('\\n') || 'Pa gen'}`;
+  alert(msg);
+};
+
+/* Tiny autosave for tasks on change (save keystrokes) */
+setInterval(()=> saveState(), 2500);
+
+/* Pomodoro Timer */
+let timerSec = 25*60;
+let timerInterval = null;
+let onBreak = false;
+const timerDisplay = document.getElementById('timerDisplay');
+const timerState = document.getElementById('timerState');
+const startTimerBtn = document.getElementById('startTimer');
+const pauseTimerBtn = document.getElementById('pauseTimer');
+const resetTimerBtn = document.getElementById('resetTimer');
+
+function formatTime(s){ const m = Math.floor(s/60).toString().padStart(2,'0'); const sec = (s%60).toString().padStart(2,'0'); return `${m}:${sec}`; }
+function updateTimerDisplay(){ timerDisplay.textContent = formatTime(timerSec); timerState.textContent = onBreak ? 'Pause' : 'Travay'; }
+function startTimer(){
+  if(timerInterval) return;
+  timerInterval = setInterval(()=>{
+    if(timerSec>0){ timerSec--; updateTimerDisplay(); }
+    else {
+      clearInterval(timerInterval); timerInterval=null;
+      // switch
+      onBreak = !onBreak;
+      timerSec = onBreak ? 5*60 : 25*60;
+      updateTimerDisplay();
+      alert(onBreak ? 'Bon ti repo! (5 min)' : 'Retounen travay: 25 min');
+      startTimer(); // auto-start next
+    }
+  }, 1000);
+}
+function pauseTimer(){ if(timerInterval) { clearInterval(timerInterval); timerInterval=null; timerState.textContent='Poz'; } else { startTimer(); } }
+function resetTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } onBreak=false; timerSec = 25*60; updateTimerDisplay(); timerState.textContent='Ready'; }
+
+startTimerBtn.onclick = startTimer;
+pauseTimerBtn.onclick = pauseTimer;
+resetTimerBtn.onclick = resetTimer;
+
+/* Init */
+loadState();
+updateTimerDisplay();
+</script>
+</body>
+</html>
